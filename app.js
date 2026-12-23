@@ -37,8 +37,8 @@
   /* ---------- VIP ---------- */
   const PERKS = [
     ['Sacar coches', '5 al día'], ['Correr más rápido', 'en la zona segura'], ['Chaleco automático', 'al entrar a la zona segura'],
-    ['Mensaje al matar', 'lo ve quien mates'], ['Resetear K/D', 'empieza de cero cuando quieras'], ['TP al barrio', 'vuelve a la base de Bandas'],
-    ['Color del killfeed', '9 colores · en todos los modos'], ['Reparar vehículo', 'en la zona segura y el barrio'],
+    ['Mensaje al matar', 'lo ve quien mates'], ['Resetear K/D', 'empieza de cero cuando quieras'], ['TP al barrio', 'vuelve al barrio al momento'],
+    ['Color del killfeed', '9 colores para tu nombre'], ['Reparar vehículo', 'en la zona segura y el barrio'],
     ['Recompensa diaria', '2 Micro y 5 Tec-9 · se acumula'], ['/vervip en Discord', 'mira cuántos días te quedan'],
   ];
   $('perks').innerHTML = PERKS.map(([t, d]) => `<div class="perk">${icon.check}<div><b>${t}</b><span>${d}</span></div></div>`).join('');
@@ -58,7 +58,7 @@
     ['¿Cómo recibo el Premium?', 'Al pagar, Tebex lo envía al servidor y se activa en tu cuenta en cuanto estés conectado. Después ábrelo en el menú M, pestaña Battlepass, y reclama tus recompensas.'],
     ['¿Tengo que estar conectado al servidor?', 'Sí. Compra estando dentro del servidor para que el Premium se active al momento.'],
     ['¿Con qué cuenta inicio sesión?', 'Con tu cuenta de Cfx.re, la misma que usas en FiveM. Así sabemos a qué jugador darle el Premium.'],
-    ['¿Cómo funciona el VIP?', 'Compras los días en la web estando conectado y se activa al momento. Si ya eres VIP, los días se suman. Abre el menú M, pestaña VIP. Las ventajas funcionan en Bandas; el color del killfeed, en todos los modos.'],
+    ['¿Cómo funciona el VIP?', 'Compras los días en la web estando conectado y se activa al momento. Si ya eres VIP, los días se suman. Abre el menú M, pestaña VIP.'],
     ['¿Pierdo los niveles que ya tenía?', 'No. Tu progreso es el mismo; con Premium puedes reclamar también los niveles Premium que ya habías pasado.'],
     ['¿Cómo pago?', 'El pago lo hace Tebex, la tienda oficial de FiveM, con los métodos que ofrece en su pantalla de pago.'],
     ['Tengo un problema con mi compra', 'Escríbenos con el email del pago. Los reembolsos y la facturación los gestiona Tebex.'],
