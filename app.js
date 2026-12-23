@@ -3,6 +3,8 @@
 {
   const TEBEX_TOKEN = '15n4g-503d63b55135d9ff416eaf9be1cd86b0d9a88b30'; // token PUBLICO de la tienda (se puede compartir)
   const API = 'https://headless.tebex.io/api';
+  // API de baneos del servidor (sale en la consola del servidor al arrancar: "[bans] API de baneos para la web: ...")
+  const BAN_API = '';
   const SITE = location.origin + location.pathname;
 
   const $ = (id) => document.getElementById(id);
@@ -20,10 +22,11 @@
     star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
     crown: '<svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
+    unlock: '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg>',
   };
 
   /* ---------- pestañas (por #hash) ---------- */
-  const TABS = ['inicio', 'tienda', 'battlepass', 'vip', 'ayuda'];
+  const TABS = ['inicio', 'tienda', 'battlepass', 'vip', 'desbaneo', 'ayuda'];
   function route() {
     const h = location.hash.slice(1).split(/[&?]/)[0];
     const t = TABS.includes(h) ? h : 'inicio';
@@ -58,6 +61,7 @@
     ['¿Cómo recibo el Premium?', 'Al pagar, Tebex lo envía al servidor y se activa en tu cuenta en cuanto estés conectado. Después ábrelo en el menú M, pestaña Battlepass, y reclama tus recompensas.'],
     ['¿Tengo que estar conectado al servidor?', 'Sí. Compra estando dentro del servidor para que el Premium se active al momento.'],
     ['¿Con qué cuenta inicio sesión?', 'Con tu cuenta de Cfx.re, la misma que usas en FiveM. Así sabemos a qué jugador darle el Premium.'],
+    ['¿Puedo pagar mi ban?', 'Depende de la razón. Ve a la pestaña Desbaneo, escribe el código que te sale al entrar y te dirá si se puede pagar y el precio. Ban temporal 5 €, permanente 20 €, programas externos 35 €. Si ya has pagado varios, el precio sube.'],
     ['¿Cómo funciona el VIP?', 'Compras los días en la web estando conectado y se activa al momento. Si ya eres VIP, los días se suman. Abre el menú M, pestaña VIP.'],
     ['¿Pierdo los niveles que ya tenía?', 'No. Tu progreso es el mismo; con Premium puedes reclamar también los niveles Premium que ya habías pasado.'],
     ['¿Cómo pago?', 'El pago lo hace Tebex, la tienda oficial de FiveM, con los métodos que ofrece en su pantalla de pago.'],
@@ -75,7 +79,10 @@
     return j.data ?? j;
   }
 
-  const isVip = (p) => /vip/i.test(p.category?.name || '') || /vip/i.test(p.name);
+  const isUnban = (p) => /desban|unban/i.test(p.category?.name || '') || /desban|unban/i.test(p.name);
+  const isVip = (p) => !isUnban(p) && (/vip/i.test(p.category?.name || '') || /vip/i.test(p.name));
+  const unbanTier = (p) => (/extern|chet|program|cheat/i.test(p.name) ? 'cheat' : /perm/i.test(p.name) ? 'perm' : 'temp');
+  const TIER_LABEL = { temp: 'Ban temporal', perm: 'Ban permanente', cheat: 'Programas externos' };
   function renderVip() {
     const vips = packages.filter(isVip).sort((a, b) => a.total_price - b.total_price);
     const plans = vips.map((p) => `<div class="plan tick${/siempre|lifetime/i.test(p.name) ? ' best' : ''}">
@@ -87,7 +94,7 @@
   }
   function renderShop() {
     renderVip();
-    const bp = packages.filter((p) => !isVip(p));
+    const bp = packages.filter((p) => !isVip(p) && !isUnban(p));
     if (!packages.length) { $('shop').innerHTML = '<div class="empty">Ahora mismo no hay nada a la venta.</div>'; return; }
     $('shop').innerHTML = bp.map((p) => `<div class="pkg tick">
       <div class="pi" style="background-image:url('${esc(p.image || 'img/redzone.jpg')}'), url('img/redzone.jpg')"></div>
@@ -113,7 +120,7 @@
       const cats = await api(`/accounts/${TEBEX_TOKEN}/categories?includePackages=1`);
       packages = cats.flatMap((c) => c.packages || []);
       renderShop();
-      const main = packages.find((p) => !isVip(p));
+      const main = packages.find((p) => !isVip(p) && !isUnban(p));
       if (main) {
         const p = eur(main.total_price);
         document.querySelectorAll('.price').forEach((e) => (e.textContent = p));
@@ -127,15 +134,17 @@
 
   // Paso 1: crear cesta y mandar a iniciar sesion con Cfx.re
   async function buy(pkgId, btn) {
+    const back = isUnban(packages.find((p) => p.id === pkgId) || {}) ? 'desbaneo' : 'tienda';
+    store.set('mpvp_back', back);
     btn.disabled = true; btn.textContent = 'Un momento…';
     try {
       const basket = await api(`/accounts/${TEBEX_TOKEN}/baskets`, {
         method: 'POST',
-        body: JSON.stringify({ complete_url: SITE + '?compra=ok#tienda', cancel_url: SITE + '#tienda', complete_auto_redirect: true }),
+        body: JSON.stringify({ complete_url: SITE + '?compra=ok#' + back, cancel_url: SITE + '#' + back, complete_auto_redirect: true }),
       });
       store.set('mpvp_basket', basket.ident);
       store.set('mpvp_pkg', String(pkgId));
-      const auth = await api(`/accounts/${TEBEX_TOKEN}/baskets/${basket.ident}/auth?returnUrl=${encodeURIComponent(SITE + '?login=1#tienda')}`);
+      const auth = await api(`/accounts/${TEBEX_TOKEN}/baskets/${basket.ident}/auth?returnUrl=${encodeURIComponent(SITE + '?login=1#' + back)}`);
       const link = (Array.isArray(auth) ? auth : []).find((a) => a.url);
       if (!link) throw new Error('No hay inicio de sesión disponible');
       location.href = link.url;
@@ -170,14 +179,44 @@
     if (b) buy(Number(b.dataset.buy), b);
   });
 
+  /* ---------- desbaneo: comprobar el código antes de dejar pagar ---------- */
+  const fmtDate = (ts) => new Date(ts * 1000).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  $('ubForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = $('ubCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const out = $('ubResult');
+    if (code.length < 4) { out.innerHTML = '<div class="ub-card tick bad">Escribe el código de tu ban.</div>'; return; }
+    if (!BAN_API) { out.innerHTML = '<div class="ub-card tick bad">El comprobador de baneos aún no está activo. Abre un ticket en Discord.</div>'; return; }
+    out.innerHTML = '<div class="ub-card tick">Comprobando…</div>';
+    try {
+      const r = await fetch(`${BAN_API}?code=${encodeURIComponent(code)}`).then((x) => x.json());
+      if (!r.found) { out.innerHTML = '<div class="ub-card tick bad">No existe ningún ban con ese código.</div>'; return; }
+      if (!r.active) { out.innerHTML = '<div class="ub-card tick ok">Ese ban ya no está activo. Ya puedes entrar al servidor.</div>'; return; }
+      const info = `<div class="ub-info"><span>Jugador</span><b>${esc(r.name || '-')}</b><span>Razón</span><b>${esc(r.reason)}</b>
+        <span>Duración</span><b>${r.permanent ? 'Permanente' : 'Hasta ' + fmtDate(r.expires)}</b></div>`;
+      if (!r.payable) {
+        out.innerHTML = `<div class="ub-card tick bad">${info}<p class="ub-no">Este ban no se puede pagar. ${esc(r.why || '')}</p></div>`;
+        return;
+      }
+      const pkg = packages.filter(isUnban).find((p) => unbanTier(p) === r.tier);
+      out.innerHTML = `<div class="ub-card tick ok">${info}
+        <div class="buyrow"><div class="amount"><small>${TIER_LABEL[r.tier]} · IVA incluido</small>${pkg ? eur(pkg.total_price) : '—'}</div>
+        ${pkg ? `<button class="btn buy" data-buy="${pkg.id}">${icon.unlock}Pagar desbaneo</button>` : '<span class="ub-no">Aún no está a la venta.</span>'}</div>
+        <p class="ub-warn">Inicia sesión en Tebex con la cuenta de FiveM que está baneada. Si no coincide, el desbaneo no se aplica.</p></div>`;
+    } catch (err) {
+      out.innerHTML = '<div class="ub-card tick bad">No se ha podido conectar con el servidor. Prueba más tarde o abre ticket.</div>';
+    }
+  });
+
   const qs = new URLSearchParams(location.search);
+  const back = store.get('mpvp_back') || 'tienda';
   if (qs.has('compra')) {
-    store.del('mpvp_basket'); store.del('mpvp_pkg');
-    toast('¡Gracias por tu compra! Entra al servidor y abre el menú M → Battlepass.', 9000);
-    history.replaceState(null, '', SITE + '#tienda');
+    store.del('mpvp_basket'); store.del('mpvp_pkg'); store.del('mpvp_back');
+    toast(back === 'desbaneo' ? '¡Pago hecho! Tu ban se quita en unos segundos. Ya puedes entrar al servidor.' : '¡Gracias por tu compra! Entra al servidor y abre el menú M.', 9000);
+    history.replaceState(null, '', SITE + '#' + back);
     route();
   } else if (qs.has('login')) {
-    history.replaceState(null, '', SITE + '#tienda');
+    history.replaceState(null, '', SITE + '#' + back);
     route();
     afterLogin();
   }

@@ -7,7 +7,7 @@
 <meta name="description" content="Tienda oficial de MiamiPVP, servidor PvP de FiveM. Battlepass Premium y VIP.">
 <meta name="theme-color" content="#08080c">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -24,6 +24,7 @@
         <a href="#tienda" data-tab="tienda"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/></svg>Tienda</a>
         <a href="#battlepass" data-tab="battlepass"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Battlepass</a>
         <a href="#vip" data-tab="vip"><svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg>VIP</a>
+        <a href="#desbaneo" data-tab="desbaneo"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg>Desbaneo</a>
         <a href="#ayuda" data-tab="ayuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>Ayuda</a>
       </div>
       <a class="cart" href="#tienda" id="cartBtn"><svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg>Premium <b id="navPrice">9,99 €</b></a>
@@ -87,6 +88,26 @@
         <div class="perks" id="perks"></div>
       </section>
 
+      <!-- DESBANEO -->
+      <section id="v-desbaneo" class="view">
+        <div class="vip-head tick ub-head">
+          <div class="vbadge"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></svg></div>
+          <div><b>Desbaneo</b><p>Escribe el código de tu ban (sale al intentar entrar al servidor). Te diremos si se puede pagar y cuánto cuesta.</p></div>
+        </div>
+        <form class="ub-form tick" id="ubForm" autocomplete="off">
+          <input id="ubCode" maxlength="8" placeholder="Código del ban (ej. K7Q2MX)" spellcheck="false">
+          <button class="btn" type="submit">Comprobar</button>
+        </form>
+        <div id="ubResult"></div>
+        <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Precios</div>
+        <div class="plans ub-prices">
+          <div class="plan tick"><span>Ban temporal</span><b>5 €</b><em>Puede subir según el tiempo</em></div>
+          <div class="plan tick"><span>Ban permanente</span><b>20 €</b><em>&nbsp;</em></div>
+          <div class="plan tick"><span>Programas externos</span><b>35 €</b><em>&nbsp;</em></div>
+        </div>
+        <div class="ub-note tick">No todos los baneos se pueden pagar: depende de la razón. El precio puede subir si ya has pagado varios desbaneos o si el ban es muy grave. Al pagar, inicia sesión en Tebex con <b>la misma cuenta de FiveM con la que juegas</b>: el desbaneo se aplica solo a esa cuenta.</div>
+      </section>
+
       <!-- AYUDA -->
       <section id="v-ayuda" class="view">
         <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Preguntas frecuentes</div>
@@ -102,6 +123,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
