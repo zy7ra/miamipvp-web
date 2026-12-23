@@ -3,8 +3,15 @@
 {
   const TEBEX_TOKEN = '15n4g-503d63b55135d9ff416eaf9be1cd86b0d9a88b30'; // token PUBLICO de la tienda (se puede compartir)
   const API = 'https://headless.tebex.io/api';
-  // API de baneos del servidor (sale en la consola del servidor al arrancar: "[bans] API de baneos para la web: ...")
-  const BAN_API = '';
+  // Lista de baneos: la publica el servidor en un Gist publico de esta cuenta (archivo mpvp_bans.json)
+  const GH_USER = 'zy7ra';
+  async function loadBanList() {
+    const gists = await fetch(`https://api.github.com/users/${GH_USER}/gists?per_page=100`).then((r) => r.json());
+    const g = (Array.isArray(gists) ? gists : []).find((x) => x.files && x.files['mpvp_bans.json']);
+    if (!g) return null;
+    const full = await fetch(`https://api.github.com/gists/${g.id}`, { cache: 'no-store' }).then((r) => r.json());
+    return JSON.parse(full.files['mpvp_bans.json'].content);
+  }
   const SITE = location.origin + location.pathname;
 
   const $ = (id) => document.getElementById(id);
@@ -134,6 +141,7 @@
 
   // Paso 1: crear cesta y mandar a iniciar sesion con Cfx.re
   async function buy(pkgId, btn) {
+    if (btn.dataset.code) store.set('mpvp_code', btn.dataset.code); else store.del('mpvp_code');
     const back = isUnban(packages.find((p) => p.id === pkgId) || {}) ? 'desbaneo' : 'tienda';
     store.set('mpvp_back', back);
     btn.disabled = true; btn.textContent = 'Un momento…';
@@ -160,13 +168,13 @@
     if (!ident || !pkg) return;
     toast('Preparando el pago…', 15000);
     try {
-      await api(`/baskets/${ident}/packages`, { method: 'POST', body: JSON.stringify({ package_id: pkg, quantity: 1 }) }).catch((e) => {
+      await api(`/baskets/${ident}/packages`, { method: 'POST', body: JSON.stringify(Object.assign({ package_id: pkg, quantity: 1 }, store.get('mpvp_code') ? { variable_data: { codigo: store.get('mpvp_code') } } : {})) }).catch((e) => {
         if (!/already/i.test(e.message)) throw e;
       });
       const basket = await api(`/accounts/${TEBEX_TOKEN}/baskets/${ident}`);
       const url = basket.links && basket.links.checkout;
       if (!url) throw new Error('Tebex no ha devuelto el enlace de pago');
-      store.del('mpvp_pkg');
+      store.del('mpvp_pkg'); store.del('mpvp_code');
       location.href = url;
     } catch (e) {
       toast('No se ha podido abrir el pago: ' + e.message + '. Vuelve a pulsar Comprar.', 8000);
@@ -186,13 +194,15 @@
     const code = $('ubCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const out = $('ubResult');
     if (code.length < 4) { out.innerHTML = '<div class="ub-card tick bad">Escribe el código de tu ban.</div>'; return; }
-    if (!BAN_API) { out.innerHTML = '<div class="ub-card tick bad">El comprobador de baneos aún no está activo. Abre un ticket en Discord.</div>'; return; }
     out.innerHTML = '<div class="ub-card tick">Comprobando…</div>';
     try {
-      const r = await fetch(`${BAN_API}?code=${encodeURIComponent(code)}`).then((x) => x.json());
-      if (!r.found) { out.innerHTML = '<div class="ub-card tick bad">No existe ningún ban con ese código.</div>'; return; }
-      if (!r.active) { out.innerHTML = '<div class="ub-card tick ok">Ese ban ya no está activo. Ya puedes entrar al servidor.</div>'; return; }
-      const info = `<div class="ub-info"><span>Jugador</span><b>${esc(r.name || '-')}</b><span>Razón</span><b>${esc(r.reason)}</b>
+      const list = await loadBanList();
+      if (!list) { out.innerHTML = '<div class="ub-card tick bad">El comprobador de baneos aún no está activo. Abre un ticket en Discord.</div>'; return; }
+      const b = list.bans[code];
+      if (!b) { out.innerHTML = '<div class="ub-card tick bad">No hay ningún ban activo con ese código. Si ya pasó la fecha, ya puedes entrar.</div>'; return; }
+      const r = { tier: b.t || null, permanent: b.p, expires: b.e, payable: !!b.t, why: b.w, category: b.c };
+      const kind = r.category === 'cheat' ? 'Programas externos' : r.permanent ? 'Permanente' : 'Temporal';
+      const info = `<div class="ub-info"><span>Código</span><b>${esc(code)}</b><span>Tipo</span><b>${kind}</b>
         <span>Duración</span><b>${r.permanent ? 'Permanente' : 'Hasta ' + fmtDate(r.expires)}</b></div>`;
       if (!r.payable) {
         out.innerHTML = `<div class="ub-card tick bad">${info}<p class="ub-no">Este ban no se puede pagar. ${esc(r.why || '')}</p></div>`;
@@ -201,8 +211,8 @@
       const pkg = packages.filter(isUnban).find((p) => unbanTier(p) === r.tier);
       out.innerHTML = `<div class="ub-card tick ok">${info}
         <div class="buyrow"><div class="amount"><small>${TIER_LABEL[r.tier]} · IVA incluido</small>${pkg ? eur(pkg.total_price) : '—'}</div>
-        ${pkg ? `<button class="btn buy" data-buy="${pkg.id}">${icon.unlock}Pagar desbaneo</button>` : '<span class="ub-no">Aún no está a la venta.</span>'}</div>
-        <p class="ub-warn">Inicia sesión en Tebex con la cuenta de FiveM que está baneada. Si no coincide, el desbaneo no se aplica.</p></div>`;
+        ${pkg ? `<button class="btn buy" data-buy="${pkg.id}" data-code="${esc(code)}">${icon.unlock}Pagar desbaneo</button>` : '<span class="ub-no">Aún no está a la venta.</span>'}</div>
+        <p class="ub-warn">Al pagar se quita el ban con el código ${esc(code)} en unos segundos. Inicia sesión en Tebex mejor con la cuenta de FiveM baneada.</p></div>`;
     } catch (err) {
       out.innerHTML = '<div class="ub-card tick bad">No se ha podido conectar con el servidor. Prueba más tarde o abre ticket.</div>';
     }
