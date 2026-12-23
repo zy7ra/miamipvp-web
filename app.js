@@ -23,7 +23,7 @@
   };
 
   /* ---------- pestañas (por #hash) ---------- */
-  const TABS = ['inicio', 'tienda', 'battlepass', 'modos', 'ayuda'];
+  const TABS = ['inicio', 'tienda', 'battlepass', 'vip', 'ayuda'];
   function route() {
     const h = location.hash.slice(1).split(/[&?]/)[0];
     const t = TABS.includes(h) ? h : 'inicio';
@@ -34,18 +34,14 @@
   addEventListener('hashchange', route);
   route();
 
-  /* ---------- modos ---------- */
-  const MODES = [
-    { name: 'Lobby', desc: 'Zona segura donde apareces al entrar', img: 'img/lobby.jpg', tag: 'Inicio' },
-    { name: 'FFA', desc: 'Todos contra todos', img: 'img/ffa.jpg', tag: 'Disponible' },
-    { name: 'Bandas', desc: 'Pelea con tu banda', img: 'img/bandas.jpg', tag: 'Disponible' },
-    { name: 'Redzone', desc: 'Muy pronto', img: 'img/redzone.jpg', tag: 'Próximamente', off: true },
+  /* ---------- VIP ---------- */
+  const PERKS = [
+    ['Sacar coches', '5 al día'], ['Correr más rápido', 'en la zona segura'], ['Chaleco automático', 'al entrar a la zona segura'],
+    ['Mensaje al matar', 'lo ve quien mates'], ['Resetear K/D', 'empieza de cero cuando quieras'], ['TP al barrio', 'vuelve a la base de Bandas'],
+    ['Color del killfeed', '9 colores · en todos los modos'], ['Reparar vehículo', 'en la zona segura y el barrio'],
+    ['Recompensa diaria', '2 Micro y 5 Tec-9 · se acumula'], ['/vervip en Discord', 'mira cuántos días te quedan'],
   ];
-  const modeCards = MODES.map((m) => `<div class="card tick${m.off ? ' off' : ''}">
-      <div class="im" style="background-image:url('${m.img}')"><span class="lbl${m.off ? ' soon' : ''}">${m.tag}</span></div>
-      <div class="ft"><b>${m.name}</b><span>${m.desc}</span></div></div>`).join('');
-  $('homeModes').innerHTML = modeCards;
-  $('modes').innerHTML = modeCards;
+  $('perks').innerHTML = PERKS.map(([t, d]) => `<div class="perk">${icon.check}<div><b>${t}</b><span>${d}</span></div></div>`).join('');
 
   /* ---------- battlepass (igual que Config.Battlepass del servidor) ---------- */
   const tiles = [];
@@ -62,6 +58,7 @@
     ['¿Cómo recibo el Premium?', 'Al pagar, Tebex lo envía al servidor y se activa en tu cuenta en cuanto estés conectado. Después ábrelo en el menú M, pestaña Battlepass, y reclama tus recompensas.'],
     ['¿Tengo que estar conectado al servidor?', 'Sí. Compra estando dentro del servidor para que el Premium se active al momento.'],
     ['¿Con qué cuenta inicio sesión?', 'Con tu cuenta de Cfx.re, la misma que usas en FiveM. Así sabemos a qué jugador darle el Premium.'],
+    ['¿Cómo funciona el VIP?', 'Compras los días en la web estando conectado y se activa al momento. Si ya eres VIP, los días se suman. Abre el menú M, pestaña VIP. Las ventajas funcionan en Bandas; el color del killfeed, en todos los modos.'],
     ['¿Pierdo los niveles que ya tenía?', 'No. Tu progreso es el mismo; con Premium puedes reclamar también los niveles Premium que ya habías pasado.'],
     ['¿Cómo pago?', 'El pago lo hace Tebex, la tienda oficial de FiveM, con los métodos que ofrece en su pantalla de pago.'],
     ['Tengo un problema con mi compra', 'Escríbenos con el email del pago. Los reembolsos y la facturación los gestiona Tebex.'],
@@ -78,9 +75,21 @@
     return j.data ?? j;
   }
 
+  const isVip = (p) => /vip/i.test(p.category?.name || '') || /vip/i.test(p.name);
+  function renderVip() {
+    const vips = packages.filter(isVip).sort((a, b) => a.total_price - b.total_price);
+    const plans = vips.map((p) => `<div class="plan tick${/siempre|lifetime/i.test(p.name) ? ' best' : ''}">
+        <span>${esc(p.name.replace(/^VIP\s*[-·]?\s*/i, ''))}</span><b>${eur(p.total_price)}</b>
+        <button class="btn buy" data-buy="${p.id}">${icon.crown}Comprar</button></div>`).join('');
+    const html = vips.length ? plans : '<div class="empty">Muy pronto.</div>';
+    $('plans').innerHTML = html;
+    if ($('shopVip')) $('shopVip').innerHTML = vips.length ? `<div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>VIP · <a href="#vip" style="color:var(--acc)">ver qué incluye</a></div><div class="plans">${plans}</div>` : '';
+  }
   function renderShop() {
+    renderVip();
+    const bp = packages.filter((p) => !isVip(p));
     if (!packages.length) { $('shop').innerHTML = '<div class="empty">Ahora mismo no hay nada a la venta.</div>'; return; }
-    $('shop').innerHTML = packages.map((p) => `<div class="pkg tick">
+    $('shop').innerHTML = bp.map((p) => `<div class="pkg tick">
       <div class="pi" style="background-image:url('${esc(p.image || 'img/redzone.jpg')}'), url('img/redzone.jpg')"></div>
       <div class="pt">
         <span class="crown">${icon.crown}Premium</span>
@@ -95,7 +104,8 @@
           <div class="amount"><small>Pago único · IVA incluido</small>${eur(p.total_price)}</div>
           <button class="btn buy" data-buy="${p.id}">${icon.crown}Comprar</button>
         </div>
-      </div></div>`).join('');
+      </div></div>`).join('') + '<div id="shopVip"></div>';
+    renderVip();
   }
 
   async function loadShop() {
@@ -103,7 +113,7 @@
       const cats = await api(`/accounts/${TEBEX_TOKEN}/categories?includePackages=1`);
       packages = cats.flatMap((c) => c.packages || []);
       renderShop();
-      const main = packages[0];
+      const main = packages.find((p) => !isVip(p));
       if (main) {
         const p = eur(main.total_price);
         document.querySelectorAll('.price').forEach((e) => (e.textContent = p));
@@ -111,6 +121,7 @@
       }
     } catch (e) {
       $('shop').innerHTML = '<div class="empty">No se ha podido cargar la tienda. Prueba de nuevo en un rato.</div>';
+      $('plans').innerHTML = '<div class="empty">No se ha podido cargar.</div>';
     }
   }
 

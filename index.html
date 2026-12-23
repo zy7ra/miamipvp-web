@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MiamiPVP · Tienda</title>
-<meta name="description" content="Tienda oficial de MiamiPVP, servidor PvP de FiveM. Battlepass Premium, modos de juego y recompensas.">
+<meta name="description" content="Tienda oficial de MiamiPVP, servidor PvP de FiveM. Battlepass Premium y VIP.">
 <meta name="theme-color" content="#08080c">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
@@ -23,7 +23,7 @@
         <a href="#inicio" data-tab="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Inicio</a>
         <a href="#tienda" data-tab="tienda"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/></svg>Tienda</a>
         <a href="#battlepass" data-tab="battlepass"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Battlepass</a>
-        <a href="#modos" data-tab="modos"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5.2l-1 3A2.5 2.5 0 0 1 16.5 18l-2-2h-5l-2 2a2.5 2.5 0 0 1-4.3-.8l-1-3A4 4 0 0 1 6 9zM8 11v3M6.5 12.5h3"/></svg>Modos</a>
+        <a href="#vip" data-tab="vip"><svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg>VIP</a>
         <a href="#ayuda" data-tab="ayuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>Ayuda</a>
       </div>
       <a class="cart" href="#tienda" id="cartBtn"><svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg>Premium <b id="navPrice">9,99 €</b></a>
@@ -37,15 +37,17 @@
           <div class="hero-tx">
             <span class="tag">Servidor PvP · FiveM</span>
             <h1>Miami<span>PVP</span></h1>
-            <p>FFA, Bandas y un Battlepass con 30 niveles. Entra, pelea y sube de nivel.</p>
+            <p>Pelea, sube de nivel en el Battlepass y hazte VIP.</p>
             <div class="row">
               <a class="btn" href="#tienda">Conseguir Premium · <b class="price">9,99 €</b></a>
               <a class="btn ghost" href="#battlepass">Ver el Battlepass</a>
             </div>
           </div>
         </div>
-        <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Modos de juego</div>
-        <div class="grid g4" id="homeModes"></div>
+        <div class="duo">
+          <a class="promo tick" href="#battlepass"><div class="pim" style="background-image:url('img/settings.jpg')"></div><div><span>Battlepass</span><b>30 niveles · Temporada 1</b><em>Ver recompensas →</em></div></a>
+          <a class="promo tick vipp" href="#vip"><div class="pim" style="background-image:url('img/bandas.jpg')"></div><div><span>VIP</span><b>Ventajas en Bandas</b><em>Ver planes →</em></div></a>
+        </div>
       </section>
 
       <!-- TIENDA -->
@@ -73,10 +75,16 @@
         <div class="track" id="track"></div>
       </section>
 
-      <!-- MODOS -->
-      <section id="v-modos" class="view">
-        <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Modos de juego</div>
-        <div class="grid g4" id="modes"></div>
+      <!-- VIP -->
+      <section id="v-vip" class="view">
+        <div class="vip-head tick">
+          <div class="vbadge"><svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/></svg></div>
+          <div><b>VIP</b><p>Ventajas en el modo Bandas y color propio en el killfeed de todos los modos. Los días se suman si ya eres VIP.</p></div>
+        </div>
+        <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Planes</div>
+        <div class="plans" id="plans"><div class="empty">Cargando…</div></div>
+        <div class="sec"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Qué incluye</div>
+        <div class="perks" id="perks"></div>
       </section>
 
       <!-- AYUDA -->
