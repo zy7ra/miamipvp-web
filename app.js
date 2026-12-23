@@ -25,7 +25,8 @@
   /* ---------- pestañas (por #hash) ---------- */
   const TABS = ['inicio', 'tienda', 'battlepass', 'modos', 'ayuda'];
   function route() {
-    const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
+    const h = location.hash.slice(1).split(/[&?]/)[0];
+    const t = TABS.includes(h) ? h : 'inicio';
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + t));
     document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === t));
     window.scrollTo({ top: 0 });
@@ -162,9 +163,11 @@
   if (qs.has('compra')) {
     store.del('mpvp_basket'); store.del('mpvp_pkg');
     toast('¡Gracias por tu compra! Entra al servidor y abre el menú M → Battlepass.', 9000);
-    history.replaceState(null, '', SITE + location.hash);
+    history.replaceState(null, '', SITE + '#tienda');
+    route();
   } else if (qs.has('login')) {
-    history.replaceState(null, '', SITE + location.hash);
+    history.replaceState(null, '', SITE + '#tienda');
+    route();
     afterLogin();
   }
 
